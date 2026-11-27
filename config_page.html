@@ -405,6 +405,12 @@
                         <option value="table">表格 (table)</option>
                     </select>
                 </div>
+                <div class="form-group">
+                    <label>上级章节</label>
+                    <select id="chapParent">
+                        <option value="">无</option>
+                    </select>
+                </div>
             </div>
             <div class="form-group" id="chapFieldsSection" style="display:none;">
                 <label>字段列表 <span style="color:#999;">(表格型必填)</span></label>
@@ -509,6 +515,7 @@
             { name: "一、专业历史沿革和特色", storage_type: "text" },
             { name: "二、培养目标", storage_type: "text" },
             { name: "三、毕业要求", storage_type: "text" },
+            { name: "（一）毕业要求1：工程知识", storage_type: "text", parent_chapter: "三、毕业要求" },
             { name: "八、核心课程", storage_type: "table", fields: ["核心课程名称"] },
             { name: "七、毕业学分要求", storage_type: "table", fields: ["课程模块", "学分", "学时"] },
             { name: "九、课程设置结构比例表", storage_type: "table", fields: ["课程类别", "课程性质", "学分", "占总学分比例"] },
@@ -627,6 +634,20 @@
         // ============================================================
         // 章节 CRUD
         // ============================================================
+        function fillParentOptions(selectedName, selfName) {
+            const sel = document.getElementById('chapParent');
+            sel.innerHTML = '<option value="">无</option>';
+            chapters.forEach(ch => {
+                if (ch.name === selfName) return;
+                const o = document.createElement('option');
+                o.value = ch.name;
+                o.textContent = ch.name;
+                sel.appendChild(o);
+            });
+            sel.value = selectedName || '';
+            if (sel.value !== (selectedName || '')) sel.value = '';
+        }
+
         function openChapterModal(index) {
             document.getElementById("chapterModalTitle").textContent = index >= 0 ? '编辑章节' : '添加章节';
             document.getElementById("chapterEditIndex").value = index >= 0 ? index : -1;
@@ -635,6 +656,7 @@
                 document.getElementById("chapName").value = ch.name || '';
                 document.getElementById("chapStorageType").value = ch.storage_type || 'text';
                 document.getElementById("chapFieldsSection").style.display = ch.storage_type === 'table' ? 'block' : 'none';
+                fillParentOptions(ch.parent_chapter || '', ch.name);
                 const list = document.getElementById("chapFieldsList");
                 list.innerHTML = '';
                 if (ch.fields) ch.fields.forEach(f => list.appendChild(createModalFieldTag(f)));
@@ -643,6 +665,7 @@
                 document.getElementById("chapStorageType").value = 'text';
                 document.getElementById("chapFieldsSection").style.display = 'none';
                 document.getElementById("chapFieldsList").innerHTML = '';
+                fillParentOptions('', null);
             }
             document.getElementById("chapterModal").style.display = 'block';
         }
@@ -650,11 +673,13 @@
         function saveChapter() {
             const name = document.getElementById("chapName").value.trim();
             const st = document.getElementById("chapStorageType").value;
+            const parent = document.getElementById("chapParent").value;
             if (!name) { alert("请输入章节名称"); return; }
             const fields = [];
             document.querySelectorAll('#chapFieldsList .field-tag-sm').forEach(el => fields.push(el.textContent));
             const ch = { name, storage_type: st };
             if (st === 'table' && fields.length > 0) ch.fields = fields;
+            if (parent) ch.parent_chapter = parent;
             const idx = parseInt(document.getElementById("chapterEditIndex").value);
             if (idx >= 0) { chapters[idx] = ch; } else { chapters.push(ch); }
             closeModal('chapterModal');
@@ -664,7 +689,10 @@
 
         function delChapter(index) {
             if (!confirm(`确定删除章节「${chapters[index].name}」？`)) return;
+            const deletedName = chapters[index].name;
             chapters.splice(index, 1);
+            // 若被删除的是上级章节，解除其子章节的从属关系
+            chapters.forEach(c => { if (c.parent_chapter === deletedName) delete c.parent_chapter; });
             renderChapters();
             updateDatalist();
         }
