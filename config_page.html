@@ -330,7 +330,7 @@
                     <div class="table-toolbar">
                         <span class="title">章节列表</span>
                         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                            <button class="btn btn-outline" onclick="openJSONModal()">JSON 导出</button>
+                            <!-- <button class="btn btn-outline" onclick="openJSONModal()">JSON 导出</button> -->
                             <button class="btn btn-primary" onclick="openChapterModal()">+ 添加章节</button>
                         </div>
                     </div>
@@ -478,6 +478,9 @@
                             <option value="field_aggregate">field_aggregate - 字段聚合比较</option>
                             <option value="cross_chapter_compare">cross_chapter_compare - 跨章节对比</option>
                             <option value="lookup_aggregate">lookup_aggregate - 跨表查找聚合</option>
+                            <option value="ratio_compare">ratio_compare - 比例校验（分子/分母占比）</option>
+                            <!-- <option value="custom_sql">custom_sql - 自定义 SQL</option> -->
+                            <!-- <option value="fallback_llm">fallback_llm - LLM 综合判定（兜底）</option> -->
                         </select>
                     </div>
                 </div>
@@ -835,29 +838,37 @@
         // ============================================================
         const COMP_TMPL = {
             field_aggregate: [
-                {k:'source_chapters',l:'源章节(逗号分隔)',t:'text',p:'九、课程设置结构比例表'},
+                {k:'source_chapters',l:'源章节',t:'text',p:'九、课程设置结构比例表'},
                 {k:'field',l:'聚合字段',t:'text',p:'学分'},
                 {k:'aggregation',l:'聚合方式',t:'select',o:['sum','count','avg','max','min']},
                 {k:'filter_field',l:'筛选字段(可选)',t:'text',p:'课程性质'},
                 {k:'filter_value',l:'筛选值(可选)',t:'text',p:'专业选修课'},
-                {k:'comparison',l:'比较方式',t:'select',o:['gte','lte','eq','gt','lt','range']},
+                {k:'comparison',l:'比较方式',t:'select',o:['gte','lte','gt','lt','eq','neq','range']},
                 {k:'target_value',l:'目标值',t:'number',p:'20',showIf:'notInRange'},
                 {k:'min_value',l:'range下限',t:'number',p:'30',showIf:'isRange'},
                 {k:'max_value',l:'range上限',t:'number',p:'50',showIf:'isRange'}
             ],
             cross_chapter_compare: [
                 {k:'left_chapter',l:'左侧-章节',t:'text',p:'九、课程设置结构比例表'},
-                {k:'left_field',l:'左侧-字段',t:'text',p:'学分'},
-                {k:'left_aggregation',l:'左侧-聚合',t:'select',o:['sum','count','avg','max','min']},
+                {k:'left_mode',l:'左侧-取值模式',t:'select',o:['field','fields','hours_to_credits'],isModeCtrl:true},
+                {k:'left_field',l:'左侧-字段',t:'text',p:'学分',showIf:'leftMode=field'},
+                {k:'left_fields',l:'左侧-多字段(逗号分隔)',t:'text',p:'实验学时,上机学时',showIf:'leftMode=fields'},
+                {k:'left_hours',l:'左侧-学时转学分-学时字段(逗号分隔)',t:'text',p:'实验学时,上机学时,社会实践学时,实训学时',showIf:'leftMode=hours_to_credits'},
+                {k:'left_total_hours',l:'左侧-学时转学分-总计学时字段',t:'text',p:'总计学时',showIf:'leftMode=hours_to_credits'},
+                {k:'left_credits',l:'左侧-学时转学分-学分字段',t:'text',p:'学分',showIf:'leftMode=hours_to_credits'},
+                {k:'left_aggregation',l:'左侧-聚合',t:'select',o:['sum','count','avg','max','min'],showIf:'leftMode=field|fields'},
                 {k:'left_filter_field',l:'左侧-筛选字段(可选)',t:'text',p:'课程类别'},
                 {k:'left_filter_value',l:'左侧-筛选值(可选)',t:'text',p:'其中，实践教学学分占总学分比例①'},
                 {k:'right_chapter',l:'右侧-章节',t:'text',p:'十二、教学进程计划表'},
-                {k:'right_mode',l:'右侧模式',t:'select',o:['field','fields','hours_to_credits'],isModeCtrl:true},
+                {k:'right_mode',l:'右侧-取值模式',t:'select',o:['field','fields','hours_to_credits'],isModeCtrl:true},
                 {k:'right_field',l:'右侧-字段',t:'text',p:'学分',showIf:'rightMode=field'},
                 {k:'right_fields',l:'右侧-多字段(逗号分隔)',t:'text',p:'实验学时,上机学时',showIf:'rightMode=fields'},
-                {k:'right_hours',l:'学时转学分-学时字段(逗号分隔)',t:'text',p:'实验学时,上机学时,社会实践学时,实训学时',showIf:'rightMode=hours_to_credits'},
-                {k:'right_total_hours',l:'学时转学分-总计学时字段',t:'text',p:'总计学时',showIf:'rightMode=hours_to_credits'},
-                {k:'right_credits',l:'学时转学分-学分字段',t:'text',p:'学分',showIf:'rightMode=hours_to_credits'},
+                {k:'right_hours',l:'右侧-学时转学分-学时字段(逗号分隔)',t:'text',p:'实验学时,上机学时,社会实践学时,实训学时',showIf:'rightMode=hours_to_credits'},
+                {k:'right_total_hours',l:'右侧-学时转学分-总计学时字段',t:'text',p:'总计学时',showIf:'rightMode=hours_to_credits'},
+                {k:'right_credits',l:'右侧-学时转学分-学分字段',t:'text',p:'学分',showIf:'rightMode=hours_to_credits'},
+                {k:'right_aggregation',l:'右侧-聚合',t:'select',o:['sum','count','avg','max','min'],showIf:'rightMode=field|fields'},
+                {k:'right_filter_field',l:'右侧-筛选字段(可选)',t:'text',p:'课程类别'},
+                {k:'right_filter_value',l:'右侧-筛选值(可选)',t:'text',p:'合计'},
                 {k:'comparison',l:'比较方式',t:'select',o:['eq','neq','gte','lte']}
             ],
             lookup_aggregate: [
@@ -867,18 +878,43 @@
                 {k:'target_match_field',l:'目标匹配字段',t:'text',p:'课程名称'},
                 {k:'target_aggregate_field',l:'目标聚合字段',t:'text',p:'学分'},
                 {k:'aggregation',l:'聚合方式',t:'select',o:['sum','count','avg','max','min']},
-                {k:'comparison',l:'比较方式',t:'select',o:['gte','lte','eq','range']},
+                {k:'comparison',l:'比较方式',t:'select',o:['gte','lte','gt','lt','eq','neq','range']},
                 {k:'target_value',l:'目标值',t:'number',p:'23',showIf:'notInRange'},
                 {k:'min_value',l:'range下限',t:'number',p:'20',showIf:'isRange'},
                 {k:'max_value',l:'range上限',t:'number',p:'26',showIf:'isRange'}
-            ]
+            ],
+            ratio_compare: [
+                {k:'source_chapters',l:'源章节(逗号分隔，可空)',t:'text',p:'二、学时分配比例表'},
+                {k:'num_field',l:'分子-字段',t:'text',p:'总计学时'},
+                {k:'num_filter_field',l:'分子-筛选字段(可选)',t:'text',p:'课程类别'},
+                {k:'num_filter_value',l:'分子-筛选值(可选)',t:'text',p:'专业拓展课,专业选修课'},
+                {k:'num_aggregation',l:'分子-聚合',t:'select',o:['sum','count','avg','max','min']},
+                {k:'den_field',l:'分母-字段',t:'text',p:'总计学时'},
+                {k:'den_filter_field',l:'分母-筛选字段(可选)',t:'text',p:'课程类别'},
+                {k:'den_filter_value',l:'分母-筛选值(可选)',t:'text',p:'合计'},
+                {k:'den_aggregation',l:'分母-聚合',t:'select',o:['sum','count','avg','max','min']},
+                {k:'comparison',l:'比较方式',t:'select',o:['gte','lte','gt','lt','eq','neq','range']},
+                {k:'target_value',l:'目标百分比(%)',t:'number',p:'25',showIf:'notInRange'},
+                {k:'min_value',l:'range下限(%)',t:'number',p:'20',showIf:'isRange'},
+                {k:'max_value',l:'range上限(%)',t:'number',p:'30',showIf:'isRange'}
+                // {k:'precision',l:'比较精度(小数位)',t:'number',p:'1'}
+            ],
+            custom_sql: [
+                {k:'sql_template',l:'SQL 模板(? 依次传入 chapter_name、material_id)',t:'textarea',p:'SELECT COUNT(*) as cnt FROM chapter_data WHERE chapter_name=? AND material_id=?'}
+            ],
+            fallback_llm: []
         };
 
         function renderModalComp(values) {
             const type = document.getElementById("compType").value;
             const tmpl = COMP_TMPL[type];
             const container = document.getElementById("compParams");
-            if (!tmpl) { container.innerHTML = ''; return; }
+            if (!tmpl || tmpl.length === 0) {
+                container.innerHTML = type === 'fallback_llm'
+                    ? '<div style="color:#666;font-size:13px;">无需计算配置：将结构化数据直接交给 LLM，按规则内容综合判定（其他类型不匹配时也会自动降级到此类型）。</div>'
+                    : '';
+                return;
+            }
 
             // 保留用户已填的内容，重绘时不丢失
             const preserve = {};
@@ -896,12 +932,19 @@
             // 读取当前联动状态
             const curComparison = preserve['comparison'] || (values && values.comparison) || (tmpl.find(f=>f.k==='comparison')?.o||[])[0] || '';
             const curRightMode = preserve['right_mode'] || (values && vmap('right_mode', values)) || 'field';
+            const curLeftMode = preserve['left_mode'] || (values && vmap('left_mode', values)) || 'field';
 
             const shouldShow = (f) => {
                 if (!f.showIf) return true;
                 if (f.showIf === 'isRange') return curComparison === 'range';
                 if (f.showIf === 'notInRange') return curComparison !== 'range';
-                if (f.showIf.startsWith('rightMode=')) return curRightMode === f.showIf.split('=')[1];
+                const eqPos = f.showIf.indexOf('=');
+                if (eqPos > 0) {
+                    const key = f.showIf.slice(0, eqPos);
+                    const allowed = f.showIf.slice(eqPos + 1).split('|');
+                    const cur = key === 'leftMode' ? curLeftMode : key === 'rightMode' ? curRightMode : '';
+                    return allowed.includes(cur);
+                }
                 return true;
             };
 
@@ -926,14 +969,24 @@
         }
 
         function vmap(k, values) {
+            const join = (v) => Array.isArray(v) ? v.join(', ') : (v || '');
             if (k === 'source_chapters' && values.source_chapters) return values.source_chapters.join(', ');
             if (k === 'filter_field' && values.filter) return values.filter.field||'';
-            if (k === 'filter_value' && values.filter) return values.filter.value||'';
+            if (k === 'filter_value' && values.filter) return join(values.filter.value);
             if (k === 'left_chapter' && values.left) return values.left.chapter||'';
-            if (k === 'left_field' && values.left) return values.left.field||'';
-            if (k === 'left_aggregation' && values.left) return values.left.aggregation||'';
+            if (k === 'left_mode') {
+                if (values.left && values.left.row_transform) return 'hours_to_credits';
+                if (values.left && values.left.fields) return 'fields';
+                return 'field';
+            }
+            if (k === 'left_field' && values.left && !values.left.fields && !values.left.row_transform) return values.left.field||'';
+            if (k === 'left_fields' && values.left && values.left.fields) return values.left.fields.join(', ');
+            if (k === 'left_hours' && values.left && values.left.row_transform) return (values.left.row_transform.hours_fields||[]).join(', ');
+            if (k === 'left_total_hours' && values.left && values.left.row_transform) return values.left.row_transform.total_hours_field||'';
+            if (k === 'left_credits' && values.left && values.left.row_transform) return values.left.row_transform.credits_field||'';
+            if (k === 'left_aggregation' && values.left && !values.left.row_transform) return values.left.aggregation||'sum';
             if (k === 'left_filter_field' && values.left && values.left.filter) return values.left.filter.field||'';
-            if (k === 'left_filter_value' && values.left && values.left.filter) return values.left.filter.value||'';
+            if (k === 'left_filter_value' && values.left && values.left.filter) return join(values.left.filter.value);
             if (k === 'right_chapter' && values.right) return values.right.chapter||'';
             if (k === 'right_mode') {
                 if (values.right && values.right.row_transform) return 'hours_to_credits';
@@ -945,9 +998,47 @@
             if (k === 'right_hours' && values.right && values.right.row_transform) return (values.right.row_transform.hours_fields||[]).join(', ');
             if (k === 'right_total_hours' && values.right && values.right.row_transform) return values.right.row_transform.total_hours_field||'';
             if (k === 'right_credits' && values.right && values.right.row_transform) return values.right.row_transform.credits_field||'';
-            const dir = {aggregation:'aggregation',comparison:'comparison',target_value:'target_value',min_value:'min_value',max_value:'max_value',lookup_chapter:'lookup_chapter',lookup_field:'lookup_field',target_chapter:'target_chapter',target_match_field:'target_match_field',target_aggregate_field:'target_aggregate_field',sql_template:'sql_template'};
+            if (k === 'right_aggregation' && values.right && !values.right.row_transform) return values.right.aggregation||'sum';
+            if (k === 'right_filter_field' && values.right && values.right.filter) return values.right.filter.field||'';
+            if (k === 'right_filter_value' && values.right && values.right.filter) return join(values.right.filter.value);
+            if (k === 'num_field' && values.numerator) return values.numerator.field||'';
+            if (k === 'num_filter_field' && values.numerator && values.numerator.filter) return values.numerator.filter.field||'';
+            if (k === 'num_filter_value' && values.numerator && values.numerator.filter) return join(values.numerator.filter.value);
+            if (k === 'num_aggregation' && values.numerator) return values.numerator.aggregation||'sum';
+            if (k === 'den_field' && values.denominator) return values.denominator.field||'';
+            if (k === 'den_filter_field' && values.denominator && values.denominator.filter) return values.denominator.filter.field||'';
+            if (k === 'den_filter_value' && values.denominator && values.denominator.filter) return join(values.denominator.filter.value);
+            if (k === 'den_aggregation' && values.denominator) return values.denominator.aggregation||'sum';
+            const dir = {aggregation:'aggregation',comparison:'comparison',target_value:'target_value',min_value:'min_value',max_value:'max_value',precision:'precision',lookup_chapter:'lookup_chapter',lookup_field:'lookup_field',target_chapter:'target_chapter',target_match_field:'target_match_field',target_aggregate_field:'target_aggregate_field',sql_template:'sql_template'};
             const mk = dir[k];
             return mk && values[mk] !== undefined ? String(values[mk]) : '';
+        }
+
+        function splitList(s) {
+            return (s||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean);
+        }
+
+        function parseFilterValue(s) {
+            const arr = splitList(s);
+            return arr.length > 1 ? arr : (arr[0] || '');
+        }
+
+        function buildCompSide(prefix) {
+            const g = (k) => { const i = document.querySelector('.mcomp-'+prefix+k); return i ? i.value.trim() : ''; };
+            const side = { chapter: g('chapter') || '' };
+            const mode = g('mode') || 'field';
+            if (mode === 'hours_to_credits') {
+                side.row_transform = { type:'hours_to_credits', hours_fields: splitList(g('hours')), total_hours_field: g('total_hours')||'总计学时', credits_field: g('credits')||'学分' };
+            } else if (mode === 'fields') {
+                side.fields = splitList(g('fields'));
+                side.aggregation = g('aggregation')||'sum';
+            } else {
+                side.field = g('field')||'学分';
+                side.aggregation = g('aggregation')||'sum';
+            }
+            const ff = g('filter_field'), fv = g('filter_value');
+            if (ff && fv) side.filter = { field: ff, value: parseFilterValue(fv) };
+            return side;
         }
 
         function buildCompFromModal() {
@@ -955,24 +1046,18 @@
             const g = (k) => { const i = document.querySelector('.mcomp-'+k); return i ? i.value.trim() : ''; };
             const comp = { type };
             if (type === 'field_aggregate') {
-                const chs = g('source_chapters').split(',').map(s=>s.trim()).filter(Boolean);
+                const chs = splitList(g('source_chapters'));
                 if (chs.length) comp.source_chapters = chs;
                 comp.field = g('field')||'学分';
                 comp.aggregation = g('aggregation')||'sum';
                 const ff=g('filter_field'), fv=g('filter_value');
-                if (ff && fv) comp.filter = {field:ff, value:fv};
+                if (ff && fv) comp.filter = {field:ff, value:parseFilterValue(fv)};
                 comp.comparison = g('comparison');
                 if (comp.comparison==='range'){comp.min_value=parseFloat(g('min_value'))||0;comp.max_value=parseFloat(g('max_value'))||0;}
                 else {comp.target_value=parseFloat(g('target_value'))||0;}
             } else if (type==='cross_chapter_compare') {
-                comp.left={chapter:g('left_chapter')||'',field:g('left_field')||'',aggregation:g('left_aggregation')||'sum'};
-                const lff=g('left_filter_field'), lfv=g('left_filter_value');
-                if (lff && lfv) comp.left.filter = {field:lff, value:lfv};
-                comp.right={chapter:g('right_chapter')||''};
-                const rm=g('right_mode');
-                if (rm==='hours_to_credits') {comp.right.row_transform={type:'hours_to_credits',hours_fields:g('right_hours').split(',').map(s=>s.trim()).filter(Boolean),total_hours_field:g('right_total_hours')||'总计学时',credits_field:g('right_credits')||'学分'};}
-                else if (rm==='fields') {comp.right.fields=g('right_fields').split(',').map(s=>s.trim()).filter(Boolean);}
-                else {comp.right.field=g('right_field')||'学分';}
+                comp.left = buildCompSide('left_');
+                comp.right = buildCompSide('right_');
                 comp.comparison=g('comparison')||'eq';
             } else if (type==='lookup_aggregate') {
                 comp.lookup_chapter=g('lookup_chapter');comp.lookup_field=g('lookup_field');
@@ -981,6 +1066,24 @@
                 comp.aggregation=g('aggregation')||'sum';comp.comparison=g('comparison');
                 if (comp.comparison==='range'){comp.min_value=parseFloat(g('min_value'))||0;comp.max_value=parseFloat(g('max_value'))||0;}
                 else {comp.target_value=parseFloat(g('target_value'))||0;}
+            } else if (type==='ratio_compare') {
+                const chs = splitList(g('source_chapters'));
+                if (chs.length) comp.source_chapters = chs;
+                comp.numerator = { field: g('num_field') };
+                const nff=g('num_filter_field'), nfv=g('num_filter_value');
+                if (nff && nfv) comp.numerator.filter = {field:nff, value:parseFilterValue(nfv)};
+                if (g('num_aggregation')) comp.numerator.aggregation = g('num_aggregation');
+                comp.denominator = { field: g('den_field') };
+                const dff=g('den_filter_field'), dfv=g('den_filter_value');
+                if (dff && dfv) comp.denominator.filter = {field:dff, value:parseFilterValue(dfv)};
+                if (g('den_aggregation')) comp.denominator.aggregation = g('den_aggregation');
+                comp.comparison=g('comparison')||'gte';
+                if (comp.comparison==='range'){comp.min_value=parseFloat(g('min_value'))||0;comp.max_value=parseFloat(g('max_value'))||0;}
+                else {comp.target_value=parseFloat(g('target_value'))||0;}
+                const p = parseFloat(g('precision'));
+                if (!isNaN(p)) comp.precision = p;
+            } else if (type==='custom_sql') {
+                comp.sql_template = g('sql_template');
             }
             return comp;
         }
