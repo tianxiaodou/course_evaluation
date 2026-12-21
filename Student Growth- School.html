@@ -14,6 +14,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
+html{overflow-y:scroll}   /* 固定预留纵向滚动条，避免缩放系数因滚动条出现而抖动 */
 body{font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
   background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
 ::-webkit-scrollbar{width:9px;height:9px}
@@ -22,11 +23,17 @@ body{font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-a
 
 /* ============ 只保留内容区 ============ */
 /* ============ 只保留内容区 ============ */
+/* ============ 固定设计画布 + 整体等比缩放 ============ */
+#scaler{
+  width: 100%;
+  overflow: hidden;            /* 裁掉未缩放前的 1440px 布局盒，避免出现横向滚动条 */
+  position: relative;
+}
 .page-wrap{
-  width: 100%;                /* 宽度跟随页面（视口），不再固定 1440 */
-  max-width: 1920px;          /* 超宽屏上限，可按需删掉这一行 */
-  margin: 0 auto;
+  width: 1440px;               /* 设计宽度：所有布局只按这个宽度计算，永不重排 */
   padding: 26px 30px 40px;
+  transform-origin: top left;  /* 以左上角为基准缩放，缩放后正好铺满容器 */
+  will-change: transform;
 }
 
 /* ============ Common card ============ */
@@ -72,23 +79,14 @@ body{font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-a
 .heat tr:hover td{outline:1px solid #dbe6f6}
 
 /* ============ 顶部双列（雷达 + 右侧模块） ============ */
+/* 这里不再设任何断点：窄容器一律靠整体等比缩放，布局永不重排 */
 .toprow{grid-template-columns:1.1fr 1fr}
-
-/* 仅在窗口真正很窄时才降级排列（正常缩放不会触发） */
-@media(max-width:1080px){
-  .kpis{grid-template-columns:repeat(2,1fr)}
-  .page-wrap{padding:20px 18px}
-}
-@media(max-width:760px){
-  .kpis{grid-template-columns:1fr}
-  .page-wrap{padding:16px 12px}
-  .toprow{grid-template-columns:1fr}
-}
 </style>
 </head>
 <body>
 
 <!-- ============ 只保留学工处总览内容 ============ -->
+<div id="scaler">
 <div class="page-wrap">
   <!-- KPI 区 -->
   <div class="kpis" id="kpis"></div>
@@ -134,6 +132,7 @@ body{font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-a
     </div>
     <div style="overflow:auto"><table class="heat" id="heatmap"></table></div>
   </div>
+</div>
 </div>
 
 <!-- 弹窗（下钻/评分说明） -->
@@ -520,6 +519,33 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 
 /* ================= 初始化 ================= */
 renderDashboard();
+
+/* ================= 等比缩放：宽度 = 父容器宽度，布局永不重排 ================= */
+const DESIGN_W = 1440;               // 设计宽度，需与 .page-wrap 的 width 一致
+const scalerEl = document.getElementById('scaler');
+const wrapEl   = document.querySelector('.page-wrap');
+let fitting = false;
+
+function fitToContainer(){
+  if(fitting) return;
+  fitting = true;
+  requestAnimationFrame(()=>{
+    // 容器可用宽度：iframe 内即 iframe 的 CSS 宽度；浏览器缩放时该值同步变化
+    const cw = scalerEl.clientWidth || document.documentElement.clientWidth;
+    const s  = cw / DESIGN_W;                       // 不设上限，容器更宽也放大铺满
+    wrapEl.style.transform = `scale(${s})`;
+    // transform 不改变布局高度，需把外层高度改成缩放后的真实高度，滚动才准确
+    scalerEl.style.height = (wrapEl.offsetHeight * s) + 'px';
+    fitting = false;
+  });
+}
+
+/* 窗口 / iframe 尺寸变化（含浏览器缩放） */
+window.addEventListener('resize', fitToContainer);
+/* 内容高度变化（数据渲染完成、字体加载等） */
+if(window.ResizeObserver){ new ResizeObserver(fitToContainer).observe(wrapEl); }
+/* 首次执行 */
+fitToContainer();
 </script>
 </body>
 </html>
