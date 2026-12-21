@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学生成长画像 · 学工处总览</title>
+<style>
+:root{
+  --primary:#2f6bff; --primary-2:#1f5bd6; --primary-deep:#0b3d91; --primary-soft:#eaf1ff;
+  --bg:#eef3fb; --card:#ffffff; --ink:#1f2d3d; --muted:#7b8a9e; --line:#e6eef9;
+  --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444; --info:#0ea5e9; --purple:#8b5cf6; --teal:#14b8a6;
+  --shadow:0 6px 22px rgba(24,64,132,.08); --shadow-hover:0 12px 30px rgba(24,64,132,.14);
+  --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#c8d7ee;border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ============ 只保留内容区 ============ */
+.page-wrap{
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 26px 30px 40px;
+}
+
+/* ============ Common card ============ */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;border:1px solid rgba(230,238,249,.9)}
+.card.pad0{padding:0;overflow:hidden}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-h .t{font-size:14.5px;font-weight:700;color:#173450;display:flex;align-items:center;gap:8px}
+.card-h .t::before{content:"";width:4px;height:15px;border-radius:3px;background:linear-gradient(#4f8cff,#2f6bff)}
+.card-h .sub{font-size:12px;color:var(--muted)}
+.grid{display:grid;gap:16px}
+
+/* ============ KPI ============ */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.kpi{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;position:relative;overflow:hidden;
+  border:1px solid rgba(230,238,249,.9);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kpi::after{content:"";position:absolute;right:-24px;top:-24px;width:82px;height:82px;border-radius:50%;
+  background:radial-gradient(circle,rgba(79,140,255,.10),transparent 70%)}
+.kpi-main{min-width:0;flex:1}
+.kpi .k-top{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.kpi .ico{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;flex-shrink:0;position:relative;z-index:1}
+.kpi .ico svg{width:25px;height:25px}
+.kpi .val{font-size:27px;font-weight:800;color:#12324f;margin-top:6px;letter-spacing:-.5px;line-height:1.15}
+.kpi .val small{font-size:13px;font-weight:600;color:var(--muted);margin-left:4px}
+.kpi .delta{font-size:12px;margin-top:4px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .delta b{color:var(--ok)} .kpi .delta b.dn{color:var(--warn)}
+
+/* ============ Radar / charts ============ */
+.radar-svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:16px;justify-content:center;margin-top:8px;font-size:12px;color:#5a6b7b;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* ============ Heatmap ============ */
+.heat{border-collapse:separate;border-spacing:4px;width:100%;font-size:12.5px}
+.heat th{color:#5a6b7b;font-weight:600;padding:6px 4px;font-size:12px;text-align:center}
+.heat th.rowh{text-align:left;padding-left:12px;white-space:nowrap;color:#3a4d63}
+.heat th.dh{cursor:pointer;transition:.15s;border-radius:8px}
+.heat th.dh:hover{background:#eaf1ff;color:var(--primary-2)}
+.heat th.toth{color:#173450;font-weight:800}
+.heat td{text-align:center;padding:9px 4px;border-radius:8px;font-weight:700;color:#274055}
+.heat td.tot{background:#eaf1ff;color:#1f5bd6;font-weight:800}
+.heat td.name{cursor:pointer;text-align:left;padding-left:12px;color:#2a3b4d;font-weight:700}
+.heat td.name:hover{color:var(--primary-2);text-decoration:underline}
+.heat tr:hover td{outline:1px solid #dbe6f6}
+
+@media(max-width:1080px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .page-wrap{padding:20px 18px}
+}
+@media(max-width:700px){
+  .kpis{grid-template-columns:1fr}
+  .page-wrap{padding:16px 12px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 只保留学工处总览内容 ============ -->
+<div class="page-wrap">
+  <!-- KPI 区 -->
+  <div class="kpis" id="kpis"></div>
+
+  <!-- 第一行：雷达 + 右侧预警/趋势 -->
+  <div class="grid" style="grid-template-columns:1.1fr 1fr;margin-bottom:16px;align-items:stretch">
+    <div class="card" style="display:flex;flex-direction:column">
+      <div class="card-h">
+        <div class="t" id="radarTitle">成长画像总体分布（全校）</div>
+        <div class="sub" id="radarSub">全校各维度均分</div>
+      </div>
+      <div class="legend" id="radarLegend" style="margin:0 0 6px"></div>
+      <div id="dashRadar" style="flex:1;display:flex;align-items:center"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card" style="flex:1;display:flex;flex-direction:column">
+        <div class="card-h">
+          <div class="t">预警等级分布</div>
+          <div class="sub">三级预警 · 闭环处置</div>
+        </div>
+        <div id="warnBox" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;flex:1">
+          <div class="legend" id="warnLegend" style="margin:0"></div>
+          <div id="warnDonut"></div>
+          <div id="warnFoot" style="text-align:center;font-size:12px;color:var(--muted);line-height:1.9"></div>
+        </div>
+      </div>
+      <div class="card" style="flex:1;display:flex;flex-direction:column">
+        <div class="card-h">
+          <div class="t">近 6 学期成长均分趋势</div>
+          <div class="sub" id="trendSub">全校视角 · 无对比基线</div>
+        </div>
+        <div class="legend" id="trendLegend" style="margin:0 0 6px"></div>
+        <div id="trendLine" style="flex:1;display:flex;align-items:center"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 热力图 -->
+  <div class="card">
+    <div class="card-h">
+      <div class="t" id="heatTitle">学院 × 维度 短板热力图</div>
+      <div class="sub">按总分降序 · 红色为短板 · 点击维度表头可下钻</div>
+    </div>
+    <div style="overflow:auto"><table class="heat" id="heatmap"></table></div>
+  </div>
+</div>
+
+<!-- 弹窗（下钻/评分说明） -->
+<div class="modal" id="modal" style="position:fixed;inset:0;z-index:200;display:none">
+  <div class="modal-mask" onclick="closeModal()" style="position:absolute;inset:0;background:rgba(12,30,64,.5)"></div>
+  <div class="modal-box" style="position:relative;margin:5vh auto;width:min(900px,94vw);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 24px 70px rgba(10,30,70,.35);animation:pop .25s">
+    <div class="m-head" style="position:sticky;top:0;background:linear-gradient(90deg,#0f3d8a,#2f6bff);color:#fff;padding:15px 22px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center;z-index:2"></div>
+    <div class="m-body" style="padding:20px 22px 28px"></div>
+  </div>
+</div>
+
+<style>
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+.m-head .m-x{cursor:pointer;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.16);font-size:16px;line-height:1}
+.dd-crumb{font-size:12px;color:#7b8a9e;margin-bottom:12px}
+.dd-crumb b{color:#1f5bd6}
+.dd-l1{display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(135deg,#f3f8ff,#fff);border:1px solid #dbe8fd;border-radius:14px;padding:16px 20px;margin-bottom:12px}
+.dd-l1-name{font-size:18px;font-weight:800;color:#12324f}
+.dd-l1-meta{font-size:12px;color:#7b8a9e;margin-top:4px}
+.dd-l1-score{font-size:30px;font-weight:800;color:#1f5bd6;text-align:right;line-height:1}
+.dd-l1-score small{font-size:13px;color:#7b8a9e;margin-left:2px}
+.dd-vs{display:block;font-size:11.5px;color:#7b8a9e;font-weight:600;margin-top:6px}
+.dd-tip{font-size:12px;color:#6b7c90;background:#f6faff;border-left:3px solid #2f6bff;border-radius:0 8px 8px 0;padding:9px 14px;margin-bottom:16px;line-height:1.7}
+.l2blk{border:1px solid #e6eef9;border-radius:13px;padding:14px 16px;margin-bottom:14px}
+.l2blk .l2h{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.l2blk .l2h .n{font-weight:700;color:#173450;font-size:14px}
+.l2blk .l2h .s{font-weight:800;font-size:15px}
+.dditem{display:grid;grid-template-columns:1fr 100px;gap:6px 10px;padding:10px 0;border-top:1px dashed #eef2f8;align-items:center}
+.dditems2{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-top:8px}
+.dditem .iname{font-size:13px;color:#2a3b4d}
+.dditem .itag{font-size:10.5px;background:#eef3fb;color:#54657a;border-radius:6px;padding:1px 7px;margin-left:8px;white-space:nowrap}
+.dditem .ival{font-size:13.5px;font-weight:800;color:#173450;text-align:right}
+.dditem .trend{display:block;font-size:11px;font-weight:700;margin-top:2px;text-align:right}
+.dditem .trend.up{color:#10b981} .dditem .trend.down{color:#ef4444} .dditem .trend.flat{color:#94a3b8}
+.dditem .isbar{grid-column:1/-1;height:6px;background:#eef3fb;border-radius:4px;overflow:hidden}
+.dditem .isbar i{display:block;height:100%;border-radius:4px}
+.sec{margin-bottom:20px}
+.sec h3{font-size:14px;color:#1f5bd6;margin-bottom:8px;padding-left:10px;border-left:4px solid #2f6bff;line-height:1.2}
+.sec p{font-size:13px;color:#3a4d63;line-height:1.85;margin-bottom:6px}
+.sec ul{margin:6px 0 0 20px;font-size:13px;color:#3a4d63;line-height:2}
+.wtable{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.wtable span{font-size:11.5px;background:#eef3fb;color:#41556b;padding:4px 10px;border-radius:16px}
+.wtable span b{color:#1f5bd6}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;display:inline-block}
+.badge.red{background:#fdeaea;color:#d64545} .badge.amber{background:#fff4e0;color:#b7791f}
+.badge.blue{background:#eaf1ff;color:#2f6bff} .badge.green{background:#e6f7ec;color:#178a4b}
+@media(max-width:1080px){.dditems2{grid-template-columns:1fr}}
+</style>
+
+<script>
+/* ================= 基础数据（仅保留学工处所需） ================= */
+const DIMS = [
+  {short:"思政引领", name:"思政与价值引领", w:10, me:86, avg:80, subs:["组织生活参与","思政课程与实践","志愿服务","主题教育","网络思想动态"]},
+  {short:"心理健康", name:"心理健康与危机预警", w:8,  me:68, avg:76, subs:["心理测评","行为预警","帮扶干预"]},
+  {short:"行为规范", name:"行为规范与安全底线", w:8,  me:88, avg:82, subs:["课堂考勤","住宿行为","违纪管理","宿舍文明"]},
+  {short:"精准资助", name:"精准资助与成长支持", w:7,  me:82, avg:78, subs:["困难识别","资助匹配","发展型资助"]},
+  {short:"学风学业", name:"学风过程与学业预警", w:7,  me:64, avg:70, subs:["学业预警","学习行为","第二课堂","帮扶转化"]},
+  {short:"在校学习", name:"在校学习", w:15, me:76, avg:74, subs:["课程成绩","竞赛证书","体质健康","毕业资格"]},
+  {short:"实习实践", name:"实习实践", w:10, me:88, avg:76, subs:["实习基本状况","实习质量","实习保障","实习转化"]},
+  {short:"毕业去向", name:"毕业去向", w:12, me:72, avg:74, subs:["就业落实","升学发展","就业质量","数据治理"]},
+  {short:"自我认可", name:"自我认可", w:8,  me:78, avg:76, subs:["专业能力","综合素养","发展能力","服务体验"]},
+  {short:"就业发展", name:"就业发展", w:8,  me:74, avg:73, subs:["职业发展质量","职业稳定性","职业成长","权益保障"]},
+  {short:"企业反馈", name:"企业反馈", w:7,  me:76, avg:75, subs:["综合评价","专业能力","职业素养","协同育人"]}
+];
+
+/* ================= 学工处（全校）范围数据 ================= */
+const SCHOOL = {
+  roleName:"学工处 · 管理员",
+  title:"学工处视角 · 全校总览",
+  unitLabel:"聚合学院", unitCount:9, students:3842,
+  warn:{red:12,yellow:58,blue:198,solved:"82%"},
+  radar:[82,74,84,78,70,76,82,73,77,74,76],
+  trend:[70.2,71.4,72.1,73.0,73.8,74.1],
+  rowName:"学院", heatTitle:"学院 × 维度 短板热力图",
+  rows:[
+    {name:"电子信息学院",total:78.4,d:[88,70,86,80,66,80,90,74]},
+    {name:"机电工程学院",total:76.1,d:[84,72,82,78,72,78,84,73]},
+    {name:"护理学院",total:74.8,d:[86,76,88,82,74,76,82,72]},
+    {name:"经济管理学院",total:73.2,d:[82,71,80,76,70,74,78,70]},
+    {name:"旅游管理学院",total:71.6,d:[80,70,80,74,68,74,78,69]},
+    {name:"艺术设计学院",total:70.3,d:[82,69,78,72,66,76,74,66]},
+    {name:"会计学院",total:68.2,d:[78,68,76,72,62,72,74,66]},
+    {name:"汽车工程学院",total:66.9,d:[76,66,74,70,60,70,72,64]}
+  ]
+};
+
+/* ================= 指标下钻数据（保留用于热力图下钻） ================= */
+const DETAIL = {
+"思政与价值引领":{level2:[
+  {name:"组织生活参与",items:[{n:"党团活动参与次数",v:"18 次",s:88,u:"次"},{n:"党团组织任职层级",v:"部长（2级）",s:80,u:"级"}]},
+  {name:"思政课程与实践",items:[{n:"思政课程平均成绩",v:"87 分",s:87,u:"分"},{n:"思政实践项目参与数",v:"3 次",s:82,u:"次"}]},
+  {name:"志愿服务",items:[{n:"志愿服务累计时长",v:"42 小时",s:90,u:"小时"},{n:"志愿服务参与频次",v:"7 次",s:85,u:"次"}]},
+  {name:"主题教育",items:[{n:"主题教育活动参与率",v:"95%",s:92,u:"%"}]},
+  {name:"网络思想动态",items:[{n:"网络负面言行预警次数",v:"0 次",s:100,u:"次"}]}
+]},
+"心理健康与危机预警":{level2:[
+  {name:"心理测评",items:[{n:"心理测评综合得分",v:"72 分",s:72,u:"分"},{n:"心理风险等级",v:"关注（2级）",s:62,u:"级"}]},
+  {name:"行为预警",items:[{n:"心理行为预警触发次数",v:"3 次",s:55,u:"次"}]},
+  {name:"帮扶干预",items:[{n:"心理帮扶介入次数",v:"2 次",s:70,u:"次"},{n:"心理危机平均响应时长",v:"8 小时",s:78,u:"小时"}]}
+]},
+"行为规范与安全底线":{level2:[
+  {name:"课堂考勤",items:[{n:"课堂出勤率",v:"98%",s:98,u:"%"},{n:"迟到早退旷课次数",v:"1 次",s:90,u:"次"}]},
+  {name:"住宿行为",items:[{n:"晚归未归次数",v:"0 次",s:100,u:"次"},{n:"无轨迹异常天数",v:"120 天",s:85,u:"天"}]},
+  {name:"违纪管理",items:[{n:"违纪处分次数",v:"0 次",s:100,u:"次"},{n:"违纪扣分",v:"0 分",s:100,u:"分"}]},
+  {name:"宿舍文明",items:[{n:"宿舍卫生检查得分",v:"90 分",s:90,u:"分"},{n:"文明寝室获评次数",v:"2 次",s:88,u:"次"},{n:"社区活动参与率",v:"80%",s:80,u:"%"}]}
+]},
+"精准资助与成长支持":{level2:[
+  {name:"困难识别",items:[{n:"月均食堂消费额",v:"620 元",s:75,u:"元"},{n:"消费异常识别标签数",v:"0 个",s:90,u:"个"}]},
+  {name:"资助匹配",items:[{n:"困难认定等级",v:"一般困难（1级）",s:70,u:"级"},{n:"资助需求匹配度",v:"92%",s:92,u:"%"}]},
+  {name:"发展型资助",items:[{n:"受助学生成绩增值",v:"+6 分",s:82,u:"分"},{n:"发展型资助参与次数",v:"4 次",s:85,u:"次"}]}
+]},
+"学风过程与学业预警":{level2:[
+  {name:"学业预警",items:[{n:"学业预警触发等级",v:"轻度（1级）",s:60,u:"级"},{n:"挂科门数",v:"2 门",s:55,u:"门"},{n:"学业预警转化率",v:"78%",s:78,u:"%"}]},
+  {name:"学习行为",items:[{n:"图书馆入馆频次",v:"6 次/月",s:65,u:"次"},{n:"图书借阅量",v:"12 册",s:70,u:"册"},{n:"自习时长",v:"18 小时/月",s:62,u:"小时"}]},
+  {name:"第二课堂",items:[{n:"第二课堂活动参与次数",v:"8 次",s:72,u:"次"},{n:"第二课堂活动覆盖面",v:"55%",s:60,u:"%"}]},
+  {name:"帮扶转化",items:[{n:"学风帮扶参与次数",v:"3 次",s:80,u:"次"},{n:"帮扶后成绩提升幅度",v:"+4 分",s:70,u:"分"}]}
+]},
+"在校学习":{level2:[
+  {name:"课程成绩",items:[{n:"公共课平均成绩",v:"82 分",s:82,u:"分"},{n:"专业课平均成绩",v:"78 分",s:78,u:"分"},{n:"理论课平均成绩",v:"80 分",s:80,u:"分"},{n:"实践课平均成绩",v:"85 分",s:85,u:"分"},{n:"学分修读完成率",v:"72%",s:72,u:"%"}]},
+  {name:"竞赛证书",items:[{n:"省级及以上竞赛获奖数",v:"1 次",s:65,u:"次"},{n:"职业资格证书获取数",v:"2 个",s:75,u:"个"}]},
+  {name:"体质健康",items:[{n:"体质测试达标情况",v:"76 分",s:76,u:"分"}]},
+  {name:"毕业资格",items:[{n:"毕业/结业状态",v:"在读（学分 72%）",s:85,u:"级"}]}
+]},
+"实习实践":{level2:[
+  {name:"实习基本状况",items:[{n:"校外实习参与率",v:"95%",s:95,u:"%"},{n:"实习平均时长",v:"20 周",s:82,u:"周"},{n:"实习对口率",v:"92%",s:92,u:"%"},{n:"三方协议签订率",v:"90%",s:90,u:"%"}]},
+  {name:"实习质量",items:[{n:"实习平均薪资",v:"4200 元",s:80,u:"元"},{n:"实习岗位专业相关度",v:"88%",s:88,u:"%"},{n:"重点合作企业实习占比",v:"60%",s:78,u:"%"},{n:"实习周期完成率",v:"96%",s:96,u:"%"}]},
+  {name:"实习保障",items:[{n:"实习协议与保险覆盖率",v:"100%",s:100,u:"%"},{n:"企业导师职业素养评分",v:"92 分",s:92,u:"分"},{n:"困难生实习帮扶覆盖率",v:"100%",s:100,u:"%"}]},
+  {name:"实习转化",items:[{n:"实习转就业率",v:"68%",s:68,u:"%"}]}
+]},
+"毕业去向":{level2:[
+  {name:"就业落实",items:[{n:"毕业去向落实率",v:"72%",s:72,u:"%"},{n:"初次就业率",v:"70%",s:70,u:"%"},{n:"困难毕业生去向落实率",v:"65%",s:65,u:"%"}]},
+  {name:"升学发展",items:[{n:"升学率",v:"18%",s:60,u:"%"},{n:"升本录取率",v:"45%",s:60,u:"%"}]},
+  {name:"就业质量",items:[{n:"就业专业对口率",v:"75%",s:75,u:"%"},{n:"就业平均起薪",v:"4500 元",s:72,u:"元"},{n:"本地就业比例",v:"58%",s:70,u:"%"},{n:"就业协议规范签订率",v:"90%",s:90,u:"%"},{n:"多元去向占比",v:"8%",s:55,u:"%"}]},
+  {name:"数据治理",items:[{n:"去向数据核验准确率",v:"98%",s:98,u:"%"}]}
+]},
+"自我认可":{level2:[
+  {name:"专业能力",items:[{n:"专业技能提升自评得分",v:"80 分",s:80,u:"分"},{n:"实习实践能力自评得分",v:"82 分",s:82,u:"分"}]},
+  {name:"综合素养",items:[{n:"综合素质提升自评得分",v:"78 分",s:78,u:"分"},{n:"思政素养与社会责任感自评",v:"80 分",s:80,u:"分"},{n:"行为自律与职业规范自评",v:"82 分",s:82,u:"分"},{n:"心理调适能力自评得分",v:"70 分",s:70,u:"分"}]},
+  {name:"发展能力",items:[{n:"就业竞争力自评得分",v:"74 分",s:74,u:"分"},{n:"终身学习能力自评得分",v:"76 分",s:76,u:"分"},{n:"生涯规划清晰度自评得分",v:"72 分",s:72,u:"分"}]},
+  {name:"服务体验",items:[{n:"育人服务满意度",v:"85 分",s:85,u:"分"}]}
+]},
+"就业发展":{level2:[
+  {name:"职业发展质量",items:[{n:"职业能力雇主评分",v:"74 分",s:74,u:"分"},{n:"就业岗位专业相关度",v:"72%",s:72,u:"%"},{n:"人岗匹配度",v:"75%",s:75,u:"%"},{n:"工作满意度得分",v:"73 分",s:73,u:"分"},{n:"毕业三年月薪",v:"5200 元",s:70,u:"元"}]},
+  {name:"职业稳定性",items:[{n:"平均在岗时长",v:"22 个月",s:72,u:"月"},{n:"平均离职频次",v:"1.2 次",s:70,u:"次"},{n:"区域产业就业占比",v:"55%",s:68,u:"%"}]},
+  {name:"职业成长",items:[{n:"职位晋升率",v:"28%",s:70,u:"%"},{n:"继续教育参与率",v:"35%",s:65,u:"%"},{n:"职业转换质量得分",v:"72 分",s:72,u:"分"}]},
+  {name:"权益保障",items:[{n:"职业适应力得分",v:"75 分",s:75,u:"分"},{n:"劳动权益保障得分",v:"78 分",s:78,u:"分"}]}
+]},
+"企业反馈":{level2:[
+  {name:"综合评价",items:[{n:"企业综合评价得分",v:"78 分",s:78,u:"分"},{n:"企业整体满意度",v:"80 分",s:80,u:"分"},{n:"企业继续招聘意愿度",v:"85 分",s:85,u:"分"}]},
+  {name:"专业能力",items:[{n:"专业水平评价得分",v:"76 分",s:76,u:"分"},{n:"职业能力评价得分",v:"75 分",s:75,u:"分"},{n:"人岗匹配度评价得分",v:"74 分",s:74,u:"分"}]},
+  {name:"职业素养",items:[{n:"职业素养与行为规范评价",v:"80 分",s:80,u:"分"},{n:"学习能力与岗位迁移评价",v:"75 分",s:75,u:"分"},{n:"心理素质与抗压能力评价",v:"72 分",s:72,u:"分"},{n:"思政品德与社会责任感评价",v:"78 分",s:78,u:"分"},{n:"实习就业稳定性评价",v:"74 分",s:74,u:"分"}]},
+  {name:"协同育人",items:[{n:"校企协同满意度得分",v:"80 分",s:80,u:"分"}]}
+]}
+};
+
+/* ================= 热力图维度（仅用于展示列） ================= */
+const HEAT_DIMS = ["思政","心理","行为","资助","学风","在校学习","实习","毕业去向"];
+
+/* ================= 通用工具 ================= */
+function scoreColor(v){return v>=80?'#10b981':v>=65?'#2f6bff':'#f59e0b';}
+function barGrad(v){return v>=80?'linear-gradient(90deg,#34d399,#10b981)':v>=65?'linear-gradient(90deg,#60a5fa,#2f6bff)':'linear-gradient(90deg,#fbbf24,#f59e0b)';}
+function dispOf(it){
+  if(it.u==='%') return '环形进度';
+  if(it.u==='级'||/等级|状态/.test(it.n)) return '等级徽章';
+  if(/次数|频次|天数/.test(it.n)) return '数字卡 + 折线';
+  if(it.u==='分') return '数字卡 / 条形';
+  return '数字卡';
+}
+
+/* ================= SVG 雷达图 ================= */
+function radar(container, labels, series, R=126){
+  const W=460,H=392,cx=W/2,cy=H/2+2,n=labels.length;
+  const ang=i=>-Math.PI/2+i*2*Math.PI/n;
+  const pt=(i,v)=>{const a=ang(i),r=R*(v/100);return [cx+r*Math.cos(a),cy+r*Math.sin(a)];};
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="radar-svg">`;
+  for(let L=1;L<=4;L++){
+    let p=[];for(let i=0;i<n;i++){const q=pt(i,L/4*100);p.push(q[0].toFixed(1)+","+q[1].toFixed(1));}
+    s+=`<polygon points="${p.join(' ')}" fill="${L===4?'rgba(47,107,255,.03)':'none'}" stroke="#dbe6f6" stroke-width="1"/>`;
+  }
+  for(let i=0;i<n;i++){const q=pt(i,100);s+=`<line x1="${cx}" y1="${cy}" x2="${q[0]}" y2="${q[1]}" stroke="#e8f0fb"/>`;}
+  series.forEach((se,si)=>{
+    let q=se.data.map((v,i)=>pt(i,v));
+    let poly=q.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(' ');
+    s+=`<polygon points="${poly}" fill="${se.fill}" stroke="${se.color}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    q.forEach(p=>{s+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="#fff" stroke="${se.color}" stroke-width="2"/>`;});
+    if(si===0){
+      q.forEach((p,i)=>{
+        const a=ang(i),lx=p[0]+Math.cos(a)*12,ly=p[1]+Math.sin(a)*12;
+        s+=`<text x="${lx.toFixed(1)}" y="${(ly+3).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="${se.color}" font-family="Microsoft YaHei">${se.data[i]}</text>`;
+      });
+    }
+  });
+  labels.forEach((lb,i)=>{
+    const a=ang(i),x=cx+(R+30)*Math.cos(a),y=cy+(R+26)*Math.sin(a);
+    let an="middle"; if(Math.cos(a)>0.35)an="start"; else if(Math.cos(a)<-0.35)an="end";
+    const dy=Math.sin(a)>0.4?10:(Math.sin(a)<-0.4?-3:4);
+    s+=`<text x="${x.toFixed(1)}" y="${(y+dy).toFixed(1)}" text-anchor="${an}" font-size="11.5" fill="#5a6b7b" font-family="Microsoft YaHei">${lb}</text>`;
+  });
+  s+='</svg>';
+  container.innerHTML=s;
+}
+
+/* ================= 环形图 ================= */
+function donut(container, parts, centerVal, centerLbl){
+  const total=parts.reduce((s,p)=>s+p.v,0);
+  let acc=0,stops=[];
+  parts.forEach(p=>{const a=acc/total*100,b=(acc+p.v)/total*100;stops.push(`${p.color} ${a}% ${b}%`);acc+=p.v;});
+  container.innerHTML=`<div style="width:162px;height:162px;border-radius:50%;background:conic-gradient(${stops.join(',')});display:grid;place-items:center;flex-shrink:0">
+    <div style="width:106px;height:106px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;line-height:1.1">
+      <div><div style="font-size:27px;font-weight:800;color:#12324f;letter-spacing:-.5px">${centerVal}</div><div style="font-size:11px;color:#7b8a9e;margin-top:2px">${centerLbl}</div></div>
+    </div></div>`;
+}
+
+/* ================= 折线图 ================= */
+function lineChart(container, xs, series){
+  const W=460,H=200,pad=36;
+  const all=series.flatMap(s=>s.data);
+  const min=Math.min(...all)-2, max=Math.max(...all)+2;
+  const X=i=>pad+(W-pad*2)*i/(xs.length-1);
+  const Y=v=>H-pad-(H-pad*2)*(v-min)/(max-min);
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="radar-svg">`;
+  for(let g=0;g<=3;g++){const y=pad+(H-pad*2)*g/3;s+=`<line x1="${pad}" y1="${y}" x2="${W-pad}" y2="${y}" stroke="#eef3fb"/>`;}
+  series.forEach(se=>{
+    const pts=se.data.map((v,i)=>X(i)+","+Y(v)).join(' ');
+    s+=`<polyline points="${pts}" fill="none" stroke="${se.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    se.data.forEach((v,i)=>{s+=`<circle cx="${X(i)}" cy="${Y(v)}" r="3.2" fill="#fff" stroke="${se.color}" stroke-width="2"/>`;});
+  });
+  xs.forEach((x,i)=>{s+=`<text x="${X(i)}" y="${H-12}" text-anchor="middle" font-size="11" fill="#7b8a9e" font-family="Microsoft YaHei">${x}</text>`;});
+  s+='</svg>';
+  container.innerHTML=s;
+}
+
+/* ================= KPI 卡 ================= */
+const ICONS={
+  unit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>',
+  stu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20c0-4 3.5-6 8-6s8 2 8 6"/><circle cx="11" cy="7" r="4"/></svg>',
+  avg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 4-6"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 16H3z"/><line x1="12" y1="10" x2="12" y2="14"/></svg>'
+};
+function kpiCard(bg,fg,icon,label,val,unit,delta){
+  return `<div class="kpi">
+    <div class="kpi-main">
+      <div class="k-top">${label}</div>
+      <div class="val">${val}<small>${unit}</small></div>
+      <div class="delta">${delta}</div>
+    </div>
+    <span class="ico" style="background:${bg};color:${fg}">${icon}</span>
+  </div>`;
+}
+
+/* ================= 渲染：学工处总览 ================= */
+function renderDashboard(){
+  const s=SCHOOL;
+  const avg=(s.rows.reduce((a,r)=>a+r.total,0)/s.rows.length).toFixed(1);
+  document.getElementById('kpis').innerHTML=
+    kpiCard('#eaf1ff','#2f6bff',ICONS.unit,s.unitLabel,s.unitCount,'个','当前权限范围聚合单位')
+   +kpiCard('#e6f7ec','#178a4b',ICONS.stu,'参评学生',s.students.toLocaleString(),'人','覆盖 '+s.roleName.replace(/.*· /,''))
+   +kpiCard('#eef6ff','#1f5bd6',ICONS.avg,'画像总分均值',avg,'分','较上学期 <b>+2.3</b> 分')
+   +kpiCard('#fdeaea','#d64545',ICONS.warn,'预警学生',(s.warn.red+s.warn.yellow+s.warn.blue),'人',
+       `红牌 <b class="dn">${s.warn.red}</b> · 黄牌 ${s.warn.yellow} · 蓝牌 ${s.warn.blue}`);
+
+  radar(document.getElementById('dashRadar'), DIMS.map(d=>d.short),
+    [{name:'全校总体',color:'#2f6bff',fill:'rgba(47,107,255,.18)',data:s.radar}]);
+  document.getElementById('radarLegend').innerHTML='<span><i style="background:#2f6bff"></i>全校各维度均分</span>';
+
+  document.getElementById('warnLegend').innerHTML=
+    `<span><i style="background:#ef4444"></i>红牌 ${s.warn.red}</span>`+
+    `<span><i style="background:#f59e0b"></i>黄牌 ${s.warn.yellow}</span>`+
+    `<span><i style="background:#2f6bff"></i>蓝牌 ${s.warn.blue}</span>`;
+  donut(document.getElementById('warnDonut'),
+    [{v:s.warn.red,color:'#ef4444'},{v:s.warn.yellow,color:'#f59e0b'},{v:s.warn.blue,color:'#2f6bff'}],
+    s.warn.red+s.warn.yellow+s.warn.blue,'预警总数（人）');
+  document.getElementById('warnFoot').innerHTML=
+    `<div><span class="badge red">红牌</span> 24 小时响应 · <span class="badge amber">黄牌</span> 1 周内介入 · <span class="badge blue">蓝牌</span> 3 日内谈话</div>
+     <div style="margin-top:2px">本月销号率 <b style="color:#178a4b;font-weight:700">${s.warn.solved}</b></div>`;
+
+  /* 趋势：全校单线 */
+  const xsT=['24秋','25春','25秋','26春','26秋','27春'];
+  lineChart(document.getElementById('trendLine'),xsT,[{color:'#2f6bff',data:s.trend}]);
+  document.getElementById('trendLegend').innerHTML='<span><i style="background:#2f6bff"></i>全校近 6 学期成长均分</span>';
+  document.getElementById('trendSub').textContent='全校视角 · 无对比基线';
+
+  document.getElementById('heatTitle').textContent=s.heatTitle;
+  renderHeat(s);
+}
+
+/* ================= 渲染：热力图（含总分列·降序·可下钻） ================= */
+function heatColor(v){
+  const t=Math.max(0,Math.min(1,(v-58)/(90-58)));
+  return `hsl(${6+t*130},68%,${86-t*24}%)`;
+}
+function renderHeat(s){
+  const rows=[...s.rows].sort((a,b)=>b.total-a.total);
+  const tb=document.getElementById('heatmap');
+  let h='<thead><tr><th class="rowh">'+s.rowName+' \\ 维度</th><th class="toth">总分</th>'+
+    HEAT_DIMS.map((d,i)=>`<th class="dh" data-di="${i}" title="点击下钻 ${DIMS[i].name}">${d}</th>`).join('')+'</tr></thead><tbody>';
+  rows.forEach(r=>{
+    h+=`<tr><td class="name" data-nm="${r.name}">${r.name}</td><td class="tot">${r.total.toFixed(1)}</td>`;
+    r.d.forEach((v,i)=>{h+=`<td style="background:${heatColor(v)}" data-di="${i}" data-nm="${r.name}">${v}</td>`;});
+    h+='</tr>';
+  });
+  tb.innerHTML=h+'</tbody>';
+  tb.querySelectorAll('.dh').forEach(th=>th.addEventListener('click',()=>openDrill(DIMS[+th.dataset.di].name)));
+  tb.querySelectorAll('td[data-di]').forEach(td=>td.addEventListener('click',()=>openDrill(DIMS[+td.dataset.di].name)));
+}
+
+/* ================= 弹窗：下钻 ================= */
+function showModal(title,body){
+  const m=document.getElementById('modal');
+  m.querySelector('.m-head').innerHTML=`<span>${title}</span><span class="m-x" onclick="closeModal()">×</span>`;
+  m.querySelector('.m-body').innerHTML=body;
+  m.style.display='block';
+  m.querySelector('.modal-box').scrollTop=0;
+  document.body.style.overflow='hidden';
+}
+function closeModal(){
+  document.getElementById('modal').style.display='none';
+  document.body.style.overflow='';
+}
+function trendOf(name){
+  let h=0; for(let i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))&0xffff;
+  const arr=[3,2,1,-1,-2,0,4,-3,2,1,-4,5,-1,3,-2,1,0,-2];
+  return arr[h%arr.length];
+}
+function openDrill(dimName){
+  const d=DIMS.find(x=>x.name===dimName);
+  const det=DETAIL[dimName];
+  if(!det){return;}
+  const shownScore=d.me, base=d.avg;
+  let body=`<div class="dd-crumb">全校总览 / <b>${d.name}</b></div>
+    <div class="dd-l1">
+      <div><div class="dd-l1-name">${d.name}</div>
+        <div class="dd-l1-meta">一级指标 · 权重 ${d.w}% · 全校得分 ${shownScore} 分（参考均值 ${base} 分）</div></div>
+      <div class="dd-l1-score">${shownScore}<small>分</small><span class="dd-vs">较均值 ${(shownScore-base>=0?'+':'')+(shownScore-base)}</span></div>
+    </div>
+    <div class="dd-tip">展示层级：<b>一级指标（维度）</b> → <b>二级指标（主题）</b> → <b>指标项（观测点）</b>。下方按二级指标分组、双栏展示各项当前值、得分与推荐图表，末尾箭头为该指标较上期趋势（▲上升 / ▼下降 / —持平）。</div>`;
+  det.level2.forEach(l2=>{
+    const sc=Math.round(l2.items.reduce((a,b)=>a+b.s,0)/l2.items.length);
+    const col=scoreColor(sc);
+    body+=`<div class="l2blk"><div class="l2h"><div class="n">${l2.name}</div><div class="s" style="color:${col}">${sc} 分</div></div>
+      <div class="dditems2">`;
+    l2.items.forEach(it=>{
+      const c=scoreColor(it.s), dt=trendOf(it.n);
+      const trend = dt>0 ? `<span class="trend up">▲ +${dt}</span>` : dt<0 ? `<span class="trend down">▼ ${dt}</span>` : `<span class="trend flat">— 0</span>`;
+      body+=`<div class="dditem"><div><span class="iname">${it.n}</span><span class="itag">${dispOf(it)}</span></div>
+        <div class="ival">${it.v}${trend}</div>
+        <div class="isbar"><i style="width:${it.s}%;background:${c}"></i></div></div>`;
+    });
+    body+='</div></div>';
+  });
+  showModal(d.name+' · 指标下钻', body);
+}
+
+/* ================= 弹窗：评分口径说明 ================= */
+function openScoreInfo(){
+  let wt=DIMS.map(d=>`<span>${d.short} <b>${d.w}%</b></span>`).join('');
+  let body=`
+  <div class="dd-crumb">评分口径说明 · 指标 → 分数 → 预警</div>
+  <div class="sec"><h3>1. 指标数据如何换算成分数（三级换算）</h3>
+    <p>① <b>指标项标准化（0–100 分）</b>：比率类按实际值×100（如出勤率 96% → 96 分）；次数/时长类按“达标阈值”分段计分；等级/状态类按等级赋分（如心理风险：正常 100 / 关注 70 / 预警 40 / 高危 0）；反向指标（晚归、违纪、预警次数）取 100 − 扣分。</p>
+    <p>② <b>二级指标得分</b> = 该主题下各指标项得分加权平均。</p>
+    <p>③ <b>一级指标得分</b> = 各二级指标得分加权平均。</p>
+  </div>
+  <div class="sec"><h3>2. 综合成长分 G</h3>
+    <p>G = Σ（一级指标得分 × 维度权重），11 个维度权重合计 100%。示例：思政 86×10% + 心理 68×8% + 行为 88×8% + … = 77.6 分。</p>
+    <div class="wtable">${wt}</div>
+  </div>
+  <div class="sec"><h3>3. 红 / 黄 / 蓝牌（预警等级）如何判定</h3>
+    <p>由“阈值 + 组合 + 趋势”三类规则综合判定，并按一票否决优先：</p>
+    <ul>
+      <li><span class="badge red">红牌</span> 命中一票否决项：严重违纪、心理高危、连续两周晚归未归等 → <b>24 小时</b>响应。</li>
+      <li><span class="badge amber">黄牌</span> 关键指标跌破阈值：一级指标 &lt; 60，或挂科 ≥ 3 门，或心理“关注”级 → <b>1 周内</b>介入。</li>
+      <li><span class="badge blue">蓝牌</span> 趋势/组合预警：指标连续两期下降、或组合命中（如低消费 + 社交退缩）→ <b>3 日内</b>谈话。</li>
+    </ul>
+  </div>
+  <div class="sec"><h3>4. 预警学生数如何统计</h3>
+    <p>预警学生数 = 命中任一红/黄/蓝规则的学生<b>去重计数</b>（同一学生取最高等级）。例：全校 268 人 = 红 12 + 黄 58 + 蓝 198，按最高级去重后统计；销号率 = 已处置闭环人数 / 预警总人数。</p>
+  </div>`;
+  showModal('评分口径说明', body);
+}
+
+/* ================= 事件绑定 ================= */
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+/* ================= 初始化 ================= */
+renderDashboard();
+</script>
+</body>
+</html>
