@@ -105,6 +105,10 @@
         }
         tbody tr:hover { background: #f8f9ff; }
         tbody tr:nth-child(even) { background: #fafafa; }
+        tbody td:first-child { text-align: center; }
+        thead th:first-child { text-align: center; }
+
+        .chapter-name-cell { color: #667eea; font-weight: bold; }
 
         .type-badge {
             display: inline-block;
@@ -171,8 +175,7 @@
         .action-btn.edit:hover { color: #0056b3; }
         .action-btn.del { color: #dc3545; }
         .action-btn.del:hover { color: #c82333; }
-        .action-btn.rule-config { color: #28a745; }
-        .action-btn.rule-config:hover { color: #1e7e34; }
+        .action-btn:hover { color: #0056b3; }
 
         .btn {
             padding: 8px 16px;
@@ -324,13 +327,42 @@
             <div class="right-body">
 
                 <!-- ================================================ -->
-                <!-- 页面一：章节列表 -->
+                <!-- 页面一：规则列表（主页面） -->
                 <!-- ================================================ -->
-                <div class="page-view active" id="view-chapters">
+                <div class="page-view active" id="view-rules">
                     <div class="table-toolbar">
-                        <span class="title">章节列表</span>
+                        <span class="title">审核要求列表</span>
                         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                            <!-- <button class="btn btn-outline" onclick="openJSONModal()">JSON 导出</button> -->
+                            <button class="btn btn-outline" onclick="showChapterPage()">编辑章节</button>
+                            <button class="btn btn-primary" onclick="openRuleModal()">+ 添加规则</button>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:70px;">序号</th>
+                                    <th style="width:340px;">章节名称</th>
+                                    <th>审核项</th>
+                                    <th style="width:160px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ruleTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="empty-hint" id="rlEmpty">暂无规则，点击「添加规则」开始配置</div>
+                </div>
+
+                <!-- ================================================ -->
+                <!-- 页面二：章节管理 -->
+                <!-- ================================================ -->
+                <div class="page-view" id="view-chapters">
+                    <div class="table-toolbar">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <button class="btn btn-secondary" onclick="showMainPage()">← 返回</button>
+                            <span class="title">章节列表</span>
+                        </div>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
                             <button class="btn btn-primary" onclick="openChapterModal()">+ 添加章节</button>
                         </div>
                     </div>
@@ -338,45 +370,16 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th style="width:60px;">序号</th>
-                                    <th style="width:340px;">章节名称</th>
-                                    <th style="width:90px;">存储类型</th>
-                                    <th>字段列表</th>
-                                    <th style="width:200px;">操作</th>
+                                    <th style="width:70px;">序号</th>
+                                    <th style="width:400px;">章节名称</th>
+                                    <th style="width:400px;">存储类型</th>
+                                    <th style="width:160px;">操作</th>
                                 </tr>
                             </thead>
                             <tbody id="chapterTableBody"></tbody>
                         </table>
                     </div>
                     <div class="empty-hint" id="chEmpty">暂无章节，点击「添加章节」开始配置</div>
-                </div>
-
-                <!-- ================================================ -->
-                <!-- 页面二：某章节的规则配置 -->
-                <!-- ================================================ -->
-                <div class="page-view" id="view-rules">
-                    <div class="table-toolbar">
-                        <div style="display:flex;align-items:center;gap:12px;">
-                            <button class="btn btn-secondary" onclick="backToChapters()">← 返回</button>
-                            <span class="title" id="rulePageTitle">章节规则配置</span>
-                        </div>
-                        <button class="btn btn-primary" onclick="openRuleModal()">+ 添加规则</button>
-                    </div>
-                    <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th style="width:60px;">序号</th>
-                                    <th style="width:220px;">适用专业类型</th>
-                                    <th>规则描述</th>
-                                    <th style="width:120px;">规则类型</th>
-                                    <th style="width:130px;">操作</th>
-                                </tr>
-                            </thead>
-                            <tbody id="ruleTableBody"></tbody>
-                        </table>
-                    </div>
-                    <div class="empty-hint" id="rlEmpty">暂无规则，点击「添加规则」开始配置</div>
                 </div>
 
             </div>
@@ -436,8 +439,14 @@
             <h3 id="ruleModalTitle">添加规则</h3>
             <input type="hidden" id="ruleEditIndex" value="-1">
             <div class="form-row">
+                <div class="form-group" style="grid-column:span 2;">
+                    <label>审核项 <span style="color:red;">*</span></label>
+                    <input type="text" id="ruleName" placeholder="如: 专业核心课门数">
+                </div>
+            </div>
+            <div class="form-row">
                 <div class="form-group">
-                    <label>关联章节 <span style="color:red;">*</span></label>
+                    <label>章节名称 <span style="color:red;">*</span></label>
                     <input type="text" id="ruleChapter" placeholder="章节名称" list="chDatalist">
                 </div>
                 <div class="form-group">
@@ -458,11 +467,11 @@
                 </div>
             </div>
             <div class="form-group">
-                <label>规则描述 <span style="color:red;">*</span></label>
-                <textarea id="ruleContent" rows="3" placeholder="描述评估规则..."></textarea>
+                <label style="margin-top:16px;display:block;">审核规则 <span style="color:red;">*</span></label>
+                <textarea id="ruleContent" rows="3" placeholder="填写审核规则..."></textarea>
             </div>
             <div class="context-section visible" id="ruleContextSection">
-                <label style="font-weight:bold;font-size:14px;display:block;margin-bottom:6px;">联合评估章节 (context_chapters) <span style="color:#999;">可选</span></label>
+                <label style="font-weight:bold;font-size:14px;display:block;margin-bottom:6px;">联合审核章节名称 <span style="color:#999;">可选</span></label>
                 <div class="field-add-row">
                     <input type="text" id="ruleContextInput" placeholder="输入章节名后按 Enter" onkeydown="if(event.key==='Enter'){addModalContext();event.preventDefault();}">
                     <button class="btn btn-primary" onclick="addModalContext()" style="padding:7px 14px;">添加</button>
@@ -526,17 +535,17 @@
         ];
 
         const SAMPLE_RULES = [
-            { chapter_name: "一、专业历史沿革和特色", rule_type: "text_analysis", rule_content: "专业简介应包含专业历史沿革、特色优势、发展方向等内容" },
-            { chapter_name: "二、培养目标", rule_type: "text_analysis", rule_content: "培养目标应体现德智体美劳全面发展要求" },
-            { chapter_name: "三、毕业要求", rule_type: "text_analysis", rule_content: "根据专业培养目标对毕业要求进一步细化", context_chapters: ["二、培养目标"] },
-            { chapter_name: "八、核心课程", rule_type: "calculation", rule_content: "专业核心课应控制在8门左右（7~9门）", major_types: ["理科类", "工科类"], computation: { type: "field_aggregate", source_chapters: ["八、核心课程"], field: "核心课程名称", aggregation: "count", comparison: "range", min_value: 7, max_value: 9 } },
-            { chapter_name: "八、核心课程", rule_type: "calculation", rule_content: "所有核心课程的学分总和应介于20~26学分", major_types: ["理科类", "工科类"], computation: { type: "lookup_aggregate", lookup_chapter: "八、核心课程", lookup_field: "核心课程名称", target_chapter: "十二、教学进程计划表", target_match_field: "课程名称", target_aggregate_field: "学分", aggregation: "sum", comparison: "range", min_value: 20, max_value: 26 } },
-            { chapter_name: "七、毕业学分要求", rule_type: "calculation", rule_content: "毕业总学分应≥160学分", computation: { type: "field_aggregate", source_chapters: ["七、毕业学分要求"], field: "学分", aggregation: "sum", comparison: "gte", target_value: 160 } },
-            { chapter_name: "九、课程设置结构比例表", rule_type: "calculation", rule_content: "专业选修课学分总和应≥20学分", major_types: ["理科类", "工科类"], computation: { type: "field_aggregate", source_chapters: ["九、课程设置结构比例表"], filter: {field:"课程性质",value:"专业选修课"}, field: "学分", aggregation: "sum", comparison: "gte", target_value: 20 } },
-            { chapter_name: "九、课程设置结构比例表", rule_type: "calculation", rule_content: "理工科实践教学累计学分占总学分比例不少于25%", major_types: ["工科类"], computation: { type: "field_aggregate", source_chapters: ["九、课程设置结构比例表"], filter: {field:"课程类别",value:"其中，实践教学学分占总学分比例①"}, field: "占总学分比例", aggregation: "sum", comparison: "gte", target_value: 25 } },
-            { chapter_name: "九、课程设置结构比例表", rule_type: "calculation", rule_content: "实践教学学分与教学进程计划表中实践学时对应学分应一致", major_types: ["工科类"], computation: { type: "cross_chapter_compare", left: {chapter:"九、课程设置结构比例表",field:"学分",aggregation:"sum",filter:{field:"课程类别",value:"其中，实践教学学分占总学分比例①"}}, right: {chapter:"十二、教学进程计划表",row_transform:{type:"hours_to_credits",hours_fields:["实验学时","上机学时","社会实践学时","实训学时"],total_hours_field:"总计学时",credits_field:"学分"}}, comparison: "eq" } },
-            { chapter_name: "九、课程设置结构比例表", rule_type: "text_analysis", rule_content: "课程设置结构比例应合理，各类课程比例协调" },
-            { chapter_name: "十二、教学进程计划表", rule_type: "text_analysis", rule_content: "教学进程安排应合理，课程学期分布均衡" }
+            { chapter_name: "一、专业历史沿革和特色", rule_name: "专业简介内容完整性", rule_type: "text_analysis", rule_content: "专业简介应包含专业历史沿革、特色优势、发展方向等内容" },
+            { chapter_name: "二、培养目标", rule_name: "培养目标全面性", rule_type: "text_analysis", rule_content: "培养目标应体现德智体美劳全面发展要求" },
+            { chapter_name: "三、毕业要求", rule_name: "毕业要求细化程度", rule_type: "text_analysis", rule_content: "根据专业培养目标对毕业要求进一步细化", context_chapters: ["二、培养目标"] },
+            { chapter_name: "八、核心课程", rule_name: "专业核心课门数", rule_type: "calculation", rule_content: "专业核心课应控制在8门左右（7~9门）", major_types: ["理科类", "工科类"], computation: { type: "field_aggregate", source_chapters: ["八、核心课程"], field: "核心课程名称", aggregation: "count", comparison: "range", min_value: 7, max_value: 9 } },
+            { chapter_name: "八、核心课程", rule_name: "核心课程总学分", rule_type: "calculation", rule_content: "所有核心课程的学分总和应介于20~26学分", major_types: ["理科类", "工科类"], computation: { type: "lookup_aggregate", lookup_chapter: "八、核心课程", lookup_field: "核心课程名称", target_chapter: "十二、教学进程计划表", target_match_field: "课程名称", target_aggregate_field: "学分", aggregation: "sum", comparison: "range", min_value: 20, max_value: 26 } },
+            { chapter_name: "七、毕业学分要求", rule_name: "毕业总学分要求", rule_type: "calculation", rule_content: "毕业总学分应≥160学分", computation: { type: "field_aggregate", source_chapters: ["七、毕业学分要求"], field: "学分", aggregation: "sum", comparison: "gte", target_value: 160 } },
+            { chapter_name: "九、课程设置结构比例表", rule_name: "专业选修课学分要求", rule_type: "calculation", rule_content: "专业选修课学分总和应≥20学分", major_types: ["理科类", "工科类"], computation: { type: "field_aggregate", source_chapters: ["九、课程设置结构比例表"], filter: {field:"课程性质",value:"专业选修课"}, field: "学分", aggregation: "sum", comparison: "gte", target_value: 20 } },
+            { chapter_name: "九、课程设置结构比例表", rule_name: "实践教学学分占比", rule_type: "calculation", rule_content: "理工科实践教学累计学分占总学分比例不少于25%", major_types: ["工科类"], computation: { type: "field_aggregate", source_chapters: ["九、课程设置结构比例表"], filter: {field:"课程类别",value:"其中，实践教学学分占总学分比例①"}, field: "占总学分比例", aggregation: "sum", comparison: "gte", target_value: 25 } },
+            { chapter_name: "九、课程设置结构比例表", rule_name: "实践学分一致性校验", rule_type: "calculation", rule_content: "实践教学学分与教学进程计划表中实践学时对应学分应一致", major_types: ["工科类"], computation: { type: "cross_chapter_compare", left: {chapter:"九、课程设置结构比例表",field:"学分",aggregation:"sum",filter:{field:"课程类别",value:"其中，实践教学学分占总学分比例①"}}, right: {chapter:"十二、教学进程计划表",row_transform:{type:"hours_to_credits",hours_fields:["实验学时","上机学时","社会实践学时","实训学时"],total_hours_field:"总计学时",credits_field:"学分"}}, comparison: "eq" } },
+            { chapter_name: "九、课程设置结构比例表", rule_name: "课程结构合理性", rule_type: "text_analysis", rule_content: "课程设置结构比例应合理，各类课程比例协调" },
+            { chapter_name: "十二、教学进程计划表", rule_name: "教学进程安排合理性", rule_type: "text_analysis", rule_content: "教学进程安排应合理，课程学期分布均衡" }
         ];
 
         // ============================================================
@@ -545,28 +554,31 @@
         let chapters = [];
         let rules = [];
 
-        // 当前正在编辑规则的章节名
-        let currentRuleChapter = null;
-
         // ============================================================
         // 页面切换
         // ============================================================
-        function showChapters() {
-            document.getElementById('view-chapters').classList.add('active');
-            document.getElementById('view-rules').classList.remove('active');
-        }
-
-        function showRulesForChapter(chapterName) {
-            currentRuleChapter = chapterName;
-            document.getElementById('rulePageTitle').textContent = ` ${chapterName} 规则配置`;
-            document.getElementById('view-chapters').classList.remove('active');
+        function showMainPage() {
             document.getElementById('view-rules').classList.add('active');
-            renderRules();
+            document.getElementById('view-chapters').classList.remove('active');
         }
 
-        function backToChapters() {
-            currentRuleChapter = null;
-            showChapters();
+        function showChapterPage() {
+            document.getElementById('view-rules').classList.remove('active');
+            document.getElementById('view-chapters').classList.add('active');
+            renderChapters();
+        }
+
+        // 找到某章节归属的一级章节（无上级章节的章节）
+        function topChapterName(chapterName) {
+            let name = chapterName;
+            const seen = new Set();
+            let ch = chapters.find(c => c.name === name);
+            while (ch && ch.parent_chapter && !seen.has(ch.parent_chapter)) {
+                seen.add(ch.parent_chapter);
+                name = ch.parent_chapter;
+                ch = chapters.find(c => c.name === name);
+            }
+            return name;
         }
 
         // ============================================================
@@ -581,16 +593,12 @@
                 const tr = document.createElement('tr');
                 const st = ch.storage_type === 'table' ? '表格' : '文本';
                 const stCls = ch.storage_type === 'table' ? 'table' : 'text';
-                const fieldsHtml = ch.fields && ch.fields.length > 0
-                    ? `<div class="field-tags">${ch.fields.map(f => `<span class="field-tag-sm">${f}</span>`).join('')}</div>`
-                    : '<span style="color:#999;">-</span>';
+                const indent = ch.parent_chapter ? '<span style="color:#bbb;margin-right:6px;">└</span>' : '';
                 tr.innerHTML = `
                     <td>${i+1}</td>
-                    <td>${ch.name}</td>
+                    <td>${indent}${ch.name}</td>
                     <td><span class="type-badge ${stCls}">${st}</span></td>
-                    <td>${fieldsHtml}</td>
                     <td>
-                        <button class="action-btn rule-config" onclick="showRulesForChapter('${ch.name}')">规则配置</button>
                         <button class="action-btn edit" onclick="openChapterModal(${i})">编辑</button>
                         <button class="action-btn del" onclick="delChapter(${i})">删除</button>
                     </td>
@@ -600,34 +608,35 @@
         }
 
         // ============================================================
-        // 渲染规则列表（当前章节）
+        // 渲染规则列表（主页面，按一级章节分组）
         // ============================================================
         function renderRules() {
             const tbody = document.getElementById("ruleTableBody");
             const empty = document.getElementById("rlEmpty");
             tbody.innerHTML = '';
-            const filtered = rules.filter(r => r.chapter_name === currentRuleChapter);
-            if (filtered.length === 0) { empty.style.display = 'block'; } else { empty.style.display = 'none'; }
-            filtered.forEach((r, i) => {
+            if (rules.length === 0) { empty.style.display = 'block'; } else { empty.style.display = 'none'; }
+
+            // 一级章节顺序，用于排序
+            const topIdx = {};
+            let k = 0;
+            chapters.forEach(ch => { if (!ch.parent_chapter) topIdx[ch.name] = k++; });
+
+            // 按所属一级章节排序（子章节规则归到其一级章节下），未知章节排到最后
+            const rows = rules.map((r, i) => ({ r, i, top: topChapterName(r.chapter_name) })).sort((a, b) => {
+                const ta = topIdx[a.top] === undefined ? 9999 : topIdx[a.top];
+                const tb = topIdx[b.top] === undefined ? 9999 : topIdx[b.top];
+                return ta - tb || a.i - b.i;
+            });
+
+            rows.forEach((d, n) => {
                 const tr = document.createElement('tr');
-                const rt = r.rule_type === 'calculation' ? '计算类' : '文本分析';
-                const rtCls = r.rule_type === 'calculation' ? 'calc' : 'text_analysis';
-                const desc = r.rule_content || '-';
-                // 专业类型标签
-                const typeCls = { '全部': 'all', '文科类': 'wenke', '理科类': 'like', '工科类': 'gongke' };
-                const majorTypes = (r.major_types && r.major_types.length)
-                    ? r.major_types.map(t => `<span class="major-type-tag ${typeCls[t]||''}">${t}</span>`).join('')
-                    : '<span style="color:#bbb;">全部</span>';
-                // 找到这条规则在全局 rules 数组中的真实索引
-                const realIdx = rules.indexOf(r);
                 tr.innerHTML = `
-                    <td>${i+1}</td>
-                    <td><div class="major-type-tags">${majorTypes}</div></td>
-                    <td>${desc}</td>
-                    <td><span class="type-badge ${rtCls}">${rt}</span></td>
+                    <td>${n+1}</td>
+                    <td class="chapter-name-cell">${d.r.chapter_name}</td>
+                    <td>${d.r.rule_name || '<span style="color:#999;">-</span>'}</td>
                     <td>
-                        <button class="action-btn edit" onclick="openRuleModal(${realIdx})">编辑</button>
-                        <button class="action-btn del" onclick="delRule(${realIdx})">删除</button>
+                        <button class="action-btn edit" onclick="openRuleModal(${d.i})">编辑</button>
+                        <button class="action-btn del" onclick="delRule(${d.i})">删除</button>
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -687,6 +696,7 @@
             if (idx >= 0) { chapters[idx] = ch; } else { chapters.push(ch); }
             closeModal('chapterModal');
             renderChapters();
+            renderRules();
             updateDatalist();
         }
 
@@ -697,6 +707,7 @@
             // 若被删除的是上级章节，解除其子章节的从属关系
             chapters.forEach(c => { if (c.parent_chapter === deletedName) delete c.parent_chapter; });
             renderChapters();
+            renderRules();
             updateDatalist();
         }
 
@@ -729,6 +740,7 @@
 
             if (index >= 0) {
                 const r = rules[index];
+                document.getElementById("ruleName").value = r.rule_name || '';
                 document.getElementById("ruleChapter").value = r.chapter_name || '';
                 document.getElementById("ruleType").value = r.rule_type || 'text_analysis';
                 document.getElementById("ruleContent").value = r.rule_content || '';
@@ -752,7 +764,8 @@
                     renderModalComp(r.computation);
                 }
             } else {
-                document.getElementById("ruleChapter").value = currentRuleChapter || '';
+                document.getElementById("ruleName").value = '';
+                document.getElementById("ruleChapter").value = '';
                 document.getElementById("ruleType").value = 'text_analysis';
                 document.getElementById("ruleContent").value = '';
                 // 新增时默认勾选「全部」
@@ -765,18 +778,20 @@
         }
 
         function saveRule() {
+            const ruleName = document.getElementById("ruleName").value.trim();
             const chapterName = document.getElementById("ruleChapter").value.trim();
             const ruleType = document.getElementById("ruleType").value;
             const ruleContent = document.getElementById("ruleContent").value.trim();
+            if (!ruleName) { alert("请输入审核项名称"); return; }
             if (!chapterName) { alert("请输入关联章节"); return; }
-            if (!ruleContent) { alert("请输入规则描述"); return; }
+            if (!ruleContent) { alert("请输入审核规则"); return; }
             // 收集专业类型（勾选「全部」或未勾选任何项时，视为全部，不写 major_types 字段）
             const checkedAll = document.querySelector('.major-type-all').checked;
             const majorTypes = [];
             if (!checkedAll) {
                 document.querySelectorAll('.major-type-cb:not(.major-type-all):checked').forEach(cb => majorTypes.push(cb.value));
             }
-            const rule = { chapter_name: chapterName, rule_type: ruleType, rule_content: ruleContent };
+            const rule = { chapter_name: chapterName, rule_name: ruleName, rule_type: ruleType, rule_content: ruleContent };
             if (majorTypes.length > 0) rule.major_types = majorTypes;
             if (ruleType === 'text_analysis') {
                 const ctx = [];
@@ -793,7 +808,8 @@
         }
 
         function delRule(index) {
-            if (!confirm(`确定删除规则「${rules[index].rule_content.substring(0,20)}...」？`)) return;
+            const label = rules[index].rule_name || rules[index].rule_content.substring(0,20);
+            if (!confirm(`确定删除规则「${label}」？`)) return;
             rules.splice(index, 1);
             renderRules();
         }
@@ -1129,6 +1145,7 @@
         // ============================================================
         chapters = JSON.parse(JSON.stringify(SAMPLE_CHAPTERS));
         rules = JSON.parse(JSON.stringify(SAMPLE_RULES));
+        renderRules();
         renderChapters();
         updateDatalist();
 
